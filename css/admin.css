@@ -232,6 +232,36 @@ textarea { resize: vertical; }
 .historial { margin-top: 14px; }
 .historial h3 { margin: 0 0 6px; font-size: .9rem; font-weight: 600; }
 
+/* Promesas de venta */
+.modal.ancho { width: min(940px, calc(100% - 24px)); }
+.promesa fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; margin: 14px 0 0; min-width: 0; }
+.promesa legend { padding: 0 6px; font-size: .85rem; font-weight: 600; color: var(--ink); }
+.promesa legend small { font-weight: 400; color: var(--muted); }
+label.check { flex-direction: row; align-items: center; gap: 8px; font-size: .85rem; color: var(--ink); margin-top: 12px; }
+label.check input { width: auto; margin: 0; }
+.campos label.check { margin-top: 0; align-self: end; padding-bottom: 8px; }
+label.en-linea { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+label.en-linea select { width: auto; padding: 4px 8px; }
+.nota-form { margin: 0; font-size: .78rem; }
+.chips-lotes { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-lote { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--accent); font-size: .8rem; font-weight: 600; }
+.chip-lote button { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.chip-lote button:hover { background: rgba(30, 91, 60, .12); }
+.medidas { background: var(--surface); border-radius: 8px; padding: 10px 12px; }
+.medidas summary { cursor: pointer; font-size: .85rem; font-weight: 600; }
+.medidas .tabla { margin: 6px 0 10px; background: #fff; border-radius: 6px; }
+.tabla.mini { font-size: .8rem; }
+.tabla.mini th, .tabla.mini td { padding: 6px 8px; }
+.previa { margin-top: 16px; }
+.previa h3 { margin: 0 0 8px; font-size: .9rem; font-weight: 600; }
+#p-previa { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 18px 22px; max-height: 420px; overflow-y: auto;
+  font-family: Calibri, Carlito, "Segoe UI", sans-serif; font-size: .9rem; line-height: 1.6; text-align: justify; color: #111; }
+#p-previa p { margin: 0 0 10px; }
+#p-previa .titulo { text-align: center; font-weight: 700; }
+#p-previa .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; text-align: center; font-size: .82rem; }
+#p-previa .firmas div { display: flex; flex-direction: column; }
+#p-previa .firmas .linea { border-top: 1px solid #111; margin: 0 12% 6px; }
+
 @media (max-width: 860px) {
   .plano-wrap { grid-template-columns: 1fr; }
   .plano-mapa { height: 60vh; }

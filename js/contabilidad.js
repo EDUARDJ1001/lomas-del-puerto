@@ -135,7 +135,7 @@
       return;
     }
     if (!D) { vista.innerHTML = '<p class="mut">No se pudo cargar la contabilidad.</p>'; return; }
-    VISTAS[seccion]();
+    (VISTAS[seccion] || window.vistasConta[seccion])();
   }
 
   const cabecera = (titulo, botones = '') => `<div class="conta-head"><h1>${titulo}</h1><div class="acciones">${botones}</div></div>`;
@@ -864,4 +864,12 @@
     doc.putTotalPages('{total}');
     doc.save(`lomas-${tipo}-${hoy()}.pdf`);
   }
+
+  // ---------- Para otros módulos (js/promesas.js) ----------
+  // Secciones extra que se abren como las de contabilidad (#contabilidad/<nombre>) y lo que necesitan de aquí
+  window.vistasConta = window.vistasConta || {};
+  window.conta = {
+    get D() { return D; }, get geom() { return geom; }, get seccion() { return seccion; },
+    esc, num, M, r2, hoy, fecha, plural, cabecera, abrirModal, ejecutar, enlazar, conEspera, cargarScript, sumarMeses,
+  };
 })();
