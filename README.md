@@ -131,6 +131,7 @@ Control privado de ventas, cobros y gastos. Solo las cuentas de administrador pu
 - **Resumen**: saldo en banco, total vendido, cobrado, por cobrar, saldo vencido y gastos.
 - **Plano de ventas**: el plano con cada lote coloreado según la cuenta de su comprador (pagado, al día, saldo vencido, sin precio, libre). Al tocar un lote se ve a quién se le vendió, el precio y cómo va su cuenta, y desde ahí se registra un pago o una venta.
 - **Cuentas por cobrar**, **Clientes**, **Ventas**, **Pagos recibidos**, **Gastos** y **Banco** (saldo inicial más pagos menos gastos).
+- **Movimientos**: pagos (ingresos) y gastos (egresos) juntos en orden cronológico, agrupados por mes con lo que entró y salió en cada uno. Se filtra por texto, tipo y mes, y cada fila abre su pago o gasto. El botón **PDF** usa los mismos filtros de mes y tipo.
 - **Exportar**:
   - Reportes en PDF: **Resumen general**, **Ingresos** y **Gastos**, con el logo y la fecha y hora de emisión. Se puede limitar a un periodo (desde / hasta); los registros sin fecha solo entran sin periodo.
   - Archivos CSV que se abren con Excel.

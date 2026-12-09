@@ -279,6 +279,55 @@
       $('c-pdf-btn').onclick = e => conEspera(e.target, () => exportarPdf('gastos', ...rangoMes($('c-mes').value)));
     },
 
+    movimientos() {
+      vista.innerHTML = cabecera('Movimientos', `<button class="btn btn-sm" id="c-pago">Registrar pago</button><button class="btn btn-sm btn-outline" id="c-gasto">Registrar gasto</button>${BTN_PDF}`) + `
+        <div class="filtro-bar">
+          <input type="search" id="c-buscar" placeholder="Buscar cliente, lote o gasto">
+          <select id="c-tipo" aria-label="Tipo"><option value="">Ingresos y egresos</option><option value="ingreso">Solo ingresos</option><option value="egreso">Solo egresos</option></select>
+          <input type="month" id="c-mes" aria-label="Mes">
+          <select id="c-orden" aria-label="Orden"><option value="desc">Más recientes primero</option><option value="asc">Más antiguos primero</option></select>
+        </div>
+        <div class="kpis" id="c-kpis"></div><div id="c-tabla"></div>`;
+      const todos = movimientos();
+      const pintarT = () => {
+        const q = $('c-buscar').value.trim().toLowerCase(), tipo = $('c-tipo').value, mes = $('c-mes').value, asc = $('c-orden').value === 'asc';
+        const xs = todos.filter(m => (!tipo || m.tipo === tipo) && (!mes || (m.fecha || '').startsWith(mes)) && (!q || m.buscar.includes(q)));
+        if (!asc) xs.reverse();
+        const ing = r2(xs.filter(m => m.tipo === 'ingreso').reduce((s, m) => s + m.monto, 0));
+        const egr = r2(xs.filter(m => m.tipo === 'egreso').reduce((s, m) => s + m.monto, 0));
+        $('c-kpis').innerHTML = kpi('Ingresos', `<span class="pos">${M(ing)}</span>`, plural(xs.filter(m => m.tipo === 'ingreso').length, 'pago', 'pagos'))
+          + kpi('Egresos', `<span class="neg">${M(egr)}</span>`, plural(xs.filter(m => m.tipo === 'egreso').length, 'gasto', 'gastos'))
+          + kpi('Diferencia', `<span class="${ing - egr < 0 ? 'neg' : ''}">${M(ing - egr)}</span>`, 'ingresos − egresos', 'principal');
+        // Agrupados por mes, con lo que entró y salió en cada uno; los sin fecha van en su propio grupo
+        const grupos = [];
+        for (const m of xs) {
+          const clave = m.fecha ? m.fecha.slice(0, 7) : '';
+          if (grupos.at(-1)?.clave !== clave) grupos.push({ clave, xs: [] });
+          grupos.at(-1).xs.push(m);
+        }
+        const nombreMes = c => c ? new Date(`${c}-01T00:00`).toLocaleDateString('es-HN', { month: 'long', year: 'numeric' }) : 'Sin fecha';
+        const sumaDe = (ms, t) => ms.filter(m => m.tipo === t).reduce((s, m) => s + m.monto, 0);
+        $('c-tabla').innerHTML = `<div class="tabla-wrap"><table class="tabla movs">
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th class="n">Ingreso</th><th class="n">Egreso</th></tr></thead>
+          <tbody>${grupos.map(g => `<tr class="mes"><td colspan="3">${nombreMes(g.clave)}</td>
+              <td class="n pos">${sumaDe(g.xs, 'ingreso') ? M(sumaDe(g.xs, 'ingreso')) : ''}</td><td class="n neg">${sumaDe(g.xs, 'egreso') ? M(sumaDe(g.xs, 'egreso')) : ''}</td></tr>
+            ${g.xs.map(m => `<tr class="clic" data-mov="${m.tipo}" data-id="${m.id}">
+              <td>${m.fecha ? fecha(m.fecha) : '<span class="mut">Sin fecha</span>'}</td>
+              <td><span class="pill ${m.tipo}">${m.tipo === 'ingreso' ? 'Ingreso' : 'Egreso'}</span></td>
+              <td>${esc(m.titulo)}${m.detalle ? `<br><span class="mut">${esc(m.detalle)}</span>` : ''}</td>
+              <td class="n pos">${m.tipo === 'ingreso' ? M(m.monto) : ''}</td><td class="n neg">${m.tipo === 'egreso' ? M(m.monto) : ''}</td></tr>`).join('')}`).join('')
+            || '<tr><td colspan="5" class="vacio">Sin movimientos.</td></tr>'}</tbody>
+          ${xs.length ? `<tfoot><tr><td colspan="3">${plural(xs.length, 'movimiento', 'movimientos')}</td><td class="n">${M(ing)}</td><td class="n">${M(egr)}</td></tr></tfoot>` : ''}
+        </table></div>`;
+        vista.querySelectorAll('tr[data-mov]').forEach(tr => tr.addEventListener('click', () => tr.dataset.mov === 'ingreso'
+          ? modalPago(D.pagos.find(p => p.id === tr.dataset.id)) : modalGasto(D.gastos.find(g => g.id === tr.dataset.id))));
+      };
+      $('c-buscar').oninput = $('c-mes').oninput = $('c-tipo').onchange = $('c-orden').onchange = pintarT;
+      pintarT();
+      botonesDe({ 'c-pago': () => modalPago(), 'c-gasto': () => modalGasto() });
+      $('c-pdf-btn').onclick = e => conEspera(e.target, () => exportarPdf('movimientos', ...rangoMes($('c-mes').value), $('c-tipo').value));
+    },
+
     banco() {
       // Libro: saldo inicial, luego ingresos (pagos) y egresos (gastos) en orden de fecha, con el saldo después de cada uno
       const movs = [
@@ -325,6 +374,7 @@
             <button class="btn btn-sm" type="button" data-pdf="resumen">Resumen general</button>
             <button class="btn btn-sm" type="button" data-pdf="ingresos">Ingresos</button>
             <button class="btn btn-sm" type="button" data-pdf="gastos">Gastos</button>
+            <button class="btn btn-sm" type="button" data-pdf="movimientos">Movimientos</button>
           </div></form>
         <div class="tarjeta"><h2>Descargar en Excel (CSV)</h2>
           <p class="mut">Cada archivo se abre directamente con Excel o Google Sheets.</p>
@@ -340,6 +390,23 @@
       f.querySelectorAll('[data-pdf]').forEach(b => b.addEventListener('click', () => conEspera(b, () => exportarPdf(b.dataset.pdf, f.desde.value, f.hasta.value))));
     },
   };
+
+  // Pagos (ingresos) y gastos (egresos) juntos, del más antiguo al más reciente; los sin fecha van primero
+  function movimientos() {
+    const xs = [
+      ...D.pagos.map(p => ({
+        tipo: 'ingreso', id: p.id, fecha: p.fecha, creado: p.creado, monto: Number(p.monto),
+        titulo: `Pago · ${p.cliente?.nombre || 'Sin cliente'}`,
+        detalle: [p.cliente?.lotes?.length ? `Lotes ${p.cliente.lotes.join(', ')}` : '', p.forma, p.nota].filter(Boolean).join(' · '),
+      })),
+      ...D.gastos.map(g => ({
+        tipo: 'egreso', id: g.id, fecha: g.fecha, creado: g.creado, monto: Number(g.monto),
+        titulo: g.descripcion, detalle: [g.categoria, g.nota].filter(Boolean).join(' · '),
+      })),
+    ];
+    for (const m of xs) m.buscar = `${m.titulo} ${m.detalle}`.toLowerCase();
+    return xs.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '') || (a.creado || '').localeCompare(b.creado || ''));
+  }
 
   // ---------- Tablas compartidas ----------
   function tablaClientes(xs, conVencido, conTotales = false, todos = false) {
@@ -728,14 +795,14 @@
   const porCategoria = gs => [...gs.reduce((m, g) => m.set(g.categoria || 'Sin categoría', (m.get(g.categoria || 'Sin categoría') || 0) + Number(g.monto)), new Map())]
     .sort((a, b) => b[1] - a[1]);
 
-  async function exportarPdf(tipo, desde = '', hasta = '') {
+  async function exportarPdf(tipo, desde = '', hasta = '', soloTipo = '') {
     if (desde && hasta && desde > hasta) [desde, hasta] = [hasta, desde];
     let lib;
     try { lib = await prepararPdf(); } catch (e) { return aviso(`No se pudo generar el PDF: ${e.message}`, true); }
     const doc = new lib.jsPDF({ unit: 'mm', format: 'letter' });
     const ANCHO = doc.internal.pageSize.getWidth(), ALTO = doc.internal.pageSize.getHeight(), MARGEN = 15;
     const VERDE = [30, 91, 60], GRIS = [93, 101, 103];
-    const titulo = { resumen: 'Resumen general', ingresos: 'Reporte de ingresos', gastos: 'Reporte de gastos' }[tipo];
+    const titulo = { resumen: 'Resumen general', ingresos: 'Reporte de ingresos', gastos: 'Reporte de gastos', movimientos: 'Movimientos' }[tipo];
     const emitido = txt(new Date().toLocaleString('es-HN', { dateStyle: 'long', timeStyle: 'short' }));
     const periodo = textoPeriodo(desde, hasta);
     const ALTO_CAB = 36;
@@ -859,6 +926,28 @@
         seccionPdf('Por categoría');
         tabla({ head: ['Categoría', 'Monto'], columnStyles: { 1: der }, body: porCategoria(gastos).map(([c, m]) => [c, M(m)]), foot: ['Total', M(egresos)] });
       }
+    }
+
+    if (tipo === 'movimientos') {
+      // Pagos y gastos juntos en orden cronológico (los sin fecha solo entran sin periodo)
+      const xs = movimientos().filter(m => enPeriodo(m.fecha, desde, hasta) && (!soloTipo || m.tipo === soloTipo));
+      const ing = r2(xs.filter(m => m.tipo === 'ingreso').reduce((s, m) => s + m.monto, 0));
+      const egr = r2(xs.filter(m => m.tipo === 'egreso').reduce((s, m) => s + m.monto, 0));
+      seccionPdf(soloTipo === 'ingreso' ? 'Solo ingresos' : soloTipo === 'egreso' ? 'Solo egresos' : 'Totales');
+      tabla({ head: ['Concepto', 'Monto'], columnStyles: { 1: der },
+        body: [[`Ingresos (${plural(xs.filter(m => m.tipo === 'ingreso').length, 'pago', 'pagos')})`, M(ing)], [`Egresos (${plural(xs.filter(m => m.tipo === 'egreso').length, 'gasto', 'gastos')})`, M(egr)]],
+        foot: ['Diferencia (ingresos - egresos)', M(ing - egr)] });
+      seccionPdf('Detalle');
+      const mon = CONFIG.moneda;
+      tabla({ head: ['Fecha', 'Tipo', 'Detalle', `Ingreso (${mon})`, `Egreso (${mon})`],
+        styles: { ...estilo.styles, fontSize: 8.5 },
+        columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 16 }, 3: der, 4: der },
+        body: xs.length ? xs.map(m => [m.fecha ? fecha(m.fecha) : 'Sin fecha', m.tipo === 'ingreso' ? 'Ingreso' : 'Egreso',
+          m.detalle ? `${m.titulo}\n${m.detalle}` : m.titulo, m.tipo === 'ingreso' ? num(m.monto) : '', m.tipo === 'egreso' ? num(m.monto) : ''])
+          : [['', '', 'Sin movimientos en este periodo.', '', '']],
+        didParseCell: c => { if (c.section === 'body' && c.column.index === 1) c.cell.styles.textColor = c.cell.raw === 'Ingreso' ? [30, 91, 60] : [180, 35, 24]; },
+        foot: ['Total', '', plural(xs.length, 'movimiento', 'movimientos'), num(ing), num(egr)] });
+      cuentaSinFecha([...D.pagos, ...D.gastos], 'registro', 'registros');
     }
 
     doc.putTotalPages('{total}');

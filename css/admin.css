@@ -185,6 +185,15 @@ textarea { resize: vertical; }
 .pill.al_dia { background: #e4ecf7; color: #2a5590; }
 .pill.atrasado { background: var(--danger-soft); color: var(--danger); }
 .pill.sin_precio { background: var(--amber-soft); color: #8a5a12; }
+.pill.ingreso { background: var(--ok-soft); color: var(--accent); }
+.pill.egreso { background: var(--danger-soft); color: var(--danger); }
+.pos { color: var(--accent); }
+/* Movimientos: una fila por mes con lo que entró y salió */
+.tabla.movs tr.mes td {
+  background: var(--surface); font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+  padding-top: 8px; padding-bottom: 8px;
+}
+.tabla.movs tr.mes td.n { text-transform: none; letter-spacing: 0; }
 .pill.libre { background: var(--surface); color: var(--muted); }
 
 /* Plano de ventas */
